@@ -1,5 +1,5 @@
 error: unsupported str conversion: unknown
- --> tests/compile-fail/unsupported_str_conversion.rs:5:32
+ --> tests/compile-fail/unsupported_str_conversion.rs:5:38
   |
-5 | #[typed_i18n(builder = "bool", str_conversion = "unknown")]
-  |                                ^^^^^^^^^^^^^^
+5 | #[typed_i18n(builder = "static_str", str_conversion = "unknown")]
+  |                                      ^^^^^^^^^^^^^^

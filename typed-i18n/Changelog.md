@@ -3,6 +3,7 @@
 ## upcoming
 
 * Extend clippy lints
+* Fix tests (while aborting early other elements were invalid)
 
 ## 1.0.0 -- 2026-05-25
 
