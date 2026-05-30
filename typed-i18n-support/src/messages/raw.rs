@@ -33,7 +33,7 @@ where
         .collect::<IndexMap<_, _>>();
     if inner.is_empty() {
         diagnostic.emit_error(span, "no messages found");
-        diagnostic.should_abort_if_dirty();
+        diagnostic.checkpoint();
     }
     Messages::new(inner)
 }

@@ -120,13 +120,13 @@ impl RawLanguages {
 
             if values.is_empty() {
                 diagnostic.emit_error(span_global, "no variants found");
-                diagnostic.should_abort_if_dirty();
+                diagnostic.checkpoint();
             }
 
             RawLanguages(values)
         } else {
             diagnostic.emit_error(span_global, "only enums are supported");
-            diagnostic.should_abort_if_dirty();
+            diagnostic.checkpoint();
 
             RawLanguages(vec![])
         }
@@ -148,7 +148,7 @@ impl RawLanguages {
         let mut languages = self.0;
         if languages.is_empty() {
             diagnostic.emit_error(span, "no languages found");
-            diagnostic.should_abort_if_dirty();
+            diagnostic.checkpoint();
         }
         let defaults = languages.iter().filter(|l| l.default).count();
         if defaults == 0 {

@@ -40,7 +40,7 @@ impl Attributes {
             diagnostic.emit_error(span, "no builders specified");
         }
 
-        diagnostic.should_abort_if_dirty();
+        diagnostic.checkpoint();
 
         let parameters = parameters.unwrap_or(Parameters {
             span,

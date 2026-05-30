@@ -27,7 +27,7 @@ impl Attributes {
     where
         D: Diagnostic,
     {
-        diagnostic.should_abort_if_dirty();
+        diagnostic.checkpoint();
 
         let mut inner = TokenStream::new();
 

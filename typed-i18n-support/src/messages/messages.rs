@@ -124,7 +124,7 @@ impl<'a> Messages<'a> {
                 RawMessages::default()
             }
         };
-        diagnostic.should_abort_if_dirty();
+        diagnostic.checkpoint();
         parse_values(diagnostic, span, parameters, raw, languages)
     }
 

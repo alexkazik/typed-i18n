@@ -9,15 +9,11 @@ pub trait Diagnostic {
         S: Spanned,
         T: Display;
 
-    /// This should abort (i.e. panic) if an error did occur.
-    ///
-    /// But maybe not in a test case.
-    fn should_abort_if_dirty(&mut self);
+    /// Don't emit new errors if some have already been emitted.
+    fn checkpoint(&mut self);
 }
 
 /// Simulated error diagnostics.
-///
-/// After the first abort no more messages are recorded.
 ///
 /// Use the [`assert`] function to verify the expected result.
 pub struct Simulated {
@@ -85,7 +81,7 @@ impl Diagnostic for Simulated {
         }
     }
 
-    fn should_abort_if_dirty(&mut self) {
+    fn checkpoint(&mut self) {
         if !self.errors.is_empty() {
             self.aborted = true;
         }
@@ -105,7 +101,8 @@ impl Diagnostic for ProcMacroError {
         proc_macro_error::emit_error!(span.span(), message);
     }
 
-    fn should_abort_if_dirty(&mut self) {
+    fn checkpoint(&mut self) {
+        // TODO: adapt new behaviour
         proc_macro_error::abort_if_dirty();
     }
 }
