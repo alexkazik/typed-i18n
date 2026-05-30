@@ -1,4 +1,4 @@
-use core::fmt::{self, Debug, Display, Formatter};
+use core::fmt::Display;
 use syn::spanned::Spanned;
 
 /// Simple Diagnostic trait for use in `proc_macro` and for testing.
@@ -14,59 +14,31 @@ pub trait Diagnostic {
 }
 
 /// Simulated error diagnostics.
-///
-/// Use the [`assert`] function to verify the expected result.
 pub struct Simulated {
     aborted: bool,
     errors: Vec<String>,
 }
 
 impl Simulated {
-    /// Create a new instance.
-    #[expect(
-        clippy::new_without_default,
-        reason = "this should be the only way to create a new instance"
-    )]
-    #[must_use]
-    pub fn new() -> Self {
-        Self {
-            aborted: false,
-            errors: Vec::new(),
-        }
-    }
-
-    /// Run a function and return a failure if any warnings/errors occurs.
-    ///
-    /// # Errors
-    ///
-    /// Returns a list of errors if any occur.
-    #[inline]
-    pub(crate) fn run<F, T>(f: F) -> Result<T, Vec<String>>
-    where
-        F: FnOnce(&mut Simulated) -> T,
-    {
-        let mut simulated = Self::new();
-        let result = f(&mut simulated);
-        if simulated.errors.is_empty() {
-            Ok(result)
-        } else {
-            Err(simulated.errors)
-        }
-    }
-
-    /// Assert that there are the specified warnings and errors.
+    /// Run a simulation with diagnostics.
     ///
     /// # Panics
     ///
-    /// Panics if the expected errors do not match.
-    pub fn assert(&self, errors: &[&str]) {
-        assert_eq!(self.errors, errors, "Expected errors not satisfied");
-    }
-}
-
-impl Debug for Simulated {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        f.debug_list().entries(self.errors.iter()).finish()
+    /// Panics if the expected (given) and occurred errors are different.
+    pub fn run<F, T>(f: F, errors: &[&str]) -> T
+    where
+        F: FnOnce(&mut Simulated) -> T,
+    {
+        let mut simulated = Self {
+            aborted: false,
+            errors: Vec::new(),
+        };
+        let result = f(&mut simulated);
+        assert_eq!(
+            simulated.errors, errors,
+            "Simulated::run: The expected and occurred errors are different."
+        );
+        result
     }
 }
 

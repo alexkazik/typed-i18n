@@ -1,5 +1,5 @@
 use crate::attribute::parser::Parser;
-use crate::diagnostic::{Diagnostic, Simulated};
+use crate::diagnostic::Diagnostic;
 use convert_case::{Case, Casing as _};
 use core::mem;
 use core::slice::Iter;
@@ -130,15 +130,6 @@ impl RawLanguages {
 
             RawLanguages(vec![])
         }
-    }
-
-    /// Simplified function to run the into conversion, will result in an error if any diagnostics are emitted.
-    ///
-    /// # Errors
-    ///
-    /// Returns a list of errors if any occur.
-    pub fn run_into(self) -> Result<Languages, Vec<String>> {
-        Simulated::run(|diagnostic| self.into(diagnostic, Span::call_site()))
     }
 
     pub fn into<D>(self, diagnostic: &mut D, span: Span) -> Languages

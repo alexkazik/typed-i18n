@@ -13,31 +13,35 @@ use typed_i18n_support::messages::Messages;
 
 #[test]
 fn duplicate_key1() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_lrc(),
-        &Common::languages_en_de(),
-        r#"
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_lrc(),
+                &Common::languages_en_de(),
+                r#"
 # hello
 en Hello
 # hello
 en Hello
 "#,
+            );
+        },
+        &["Span: duplicate key hello at line 3"],
     );
-    diagnostic.assert(&["Span: duplicate key hello at line 3"]);
 }
 
 #[test]
 fn duplicate_key2() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_lrc(),
-        &Common::languages_en_de(),
-        r#"
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_lrc(),
+                &Common::languages_en_de(),
+                r#"
 # hello
 en Hello
 # hello
@@ -45,40 +49,48 @@ en Hello
 # world
 en world
 "#,
+            );
+        },
+        &["Span: duplicate key hello at line 3"],
     );
-    diagnostic.assert(&["Span: duplicate key hello at line 3"]);
 }
 
 #[test]
 fn duplicate_language() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_lrc(),
-        &Common::languages_en_de(),
-        r#"
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_lrc(),
+                &Common::languages_en_de(),
+                r#"
 # hello
 en Hello
 en Hello
 "#,
+            );
+        },
+        &["Span: duplicate language en at line 3"],
     );
-    diagnostic.assert(&["Span: duplicate language en at line 3"]);
 }
 
 #[test]
 fn value_without_key() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_lrc(),
-        &Common::languages_en_de(),
-        r#"
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_lrc(),
+                &Common::languages_en_de(),
+                r#"
 en Error
 # hello
 en Hello
 "#,
+            );
+        },
+        &["Span: value without key at line 1"],
     );
-    diagnostic.assert(&["Span: value without key at line 1"]);
 }

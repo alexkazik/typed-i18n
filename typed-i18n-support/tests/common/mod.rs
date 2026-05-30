@@ -1,8 +1,9 @@
 #![allow(dead_code)]
-#![expect(clippy::allow_attributes_without_reason, clippy::expect_used)]
+#![expect(clippy::allow_attributes_without_reason)]
 
 use proc_macro2::Span;
 use typed_i18n_support::attribute::Parameters;
+use typed_i18n_support::diagnostic::Simulated;
 use typed_i18n_support::languages::{Language, Languages, RawLanguages};
 
 pub struct Common;
@@ -13,12 +14,16 @@ impl Common {
     }
 
     pub fn languages_en_de() -> Languages {
-        RawLanguages(vec![
-            Language::run_new("en", &[]),
-            Language::run_new("de", &[]),
-        ])
-        .run_into()
-        .expect("languages")
+        Simulated::run(
+            |diagnostic| {
+                RawLanguages(vec![
+                    Language::run_new("en", &[]),
+                    Language::run_new("de", &[]),
+                ])
+                .into(diagnostic, Span::call_site())
+            },
+            &[],
+        )
     }
 
     pub fn parameters_lrc() -> Parameters {

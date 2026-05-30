@@ -13,34 +13,46 @@ use typed_i18n_support::languages::{Language, Languages, RawLanguages};
 
 #[test]
 fn no_languages() {
-    let diagnostic = &mut Simulated::new();
-    let _: Languages = RawLanguages(vec![]).into(diagnostic, Common::span());
-    diagnostic.assert(&["Span: no languages found"]);
+    Simulated::run(
+        |diagnostic| {
+            let _: Languages = RawLanguages(vec![]).into(diagnostic, Common::span());
+        },
+        &["Span: no languages found"],
+    );
 }
 
 #[test]
 fn duplicate_languages() {
-    let diagnostic = &mut Simulated::new();
-    let _: Languages = RawLanguages(vec![
-        Language::run_new("en", &[]),
-        Language::run_new("en", &[]),
-    ])
-    .into(diagnostic, Common::span());
-    diagnostic.assert(&["Span: language defined twice"]);
+    Simulated::run(
+        |diagnostic| {
+            let _: Languages = RawLanguages(vec![
+                Language::run_new("en", &[]),
+                Language::run_new("en", &[]),
+            ])
+            .into(diagnostic, Common::span());
+        },
+        &["Span: language defined twice"],
+    );
 }
 
 #[test]
 fn fallback_itself() {
-    let diagnostic = &mut Simulated::new();
-    let _: Languages =
-        RawLanguages(vec![Language::run_new("en", &["en"])]).into(diagnostic, Common::span());
-    diagnostic.assert(&["Span: fallback of itself"]);
+    Simulated::run(
+        |diagnostic| {
+            let _: Languages = RawLanguages(vec![Language::run_new("en", &["en"])])
+                .into(diagnostic, Common::span());
+        },
+        &["Span: fallback of itself"],
+    );
 }
 
 #[test]
 fn unknown_fallback() {
-    let diagnostic = &mut Simulated::new();
-    let _: Languages =
-        RawLanguages(vec![Language::run_new("en", &["alien"])]).into(diagnostic, Common::span());
-    diagnostic.assert(&["Span: unknown fallback: alien"]);
+    Simulated::run(
+        |diagnostic| {
+            let _: Languages = RawLanguages(vec![Language::run_new("en", &["alien"])])
+                .into(diagnostic, Common::span());
+        },
+        &["Span: unknown fallback: alien"],
+    );
 }

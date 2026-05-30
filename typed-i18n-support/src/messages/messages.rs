@@ -1,5 +1,5 @@
 use crate::attribute::Parameters;
-use crate::diagnostic::{Diagnostic, Simulated};
+use crate::diagnostic::Diagnostic;
 use crate::languages::Languages;
 use crate::messages::lrc::parse_lrc;
 use crate::messages::message::Message;
@@ -33,27 +33,6 @@ impl<'a> Messages<'a> {
     #[must_use]
     pub(crate) fn new(inner: IndexMap<Cow<'a, str>, Message<'a>>) -> Self {
         Self { _version: 2, inner }
-    }
-
-    /// Simplified function to run the parser, will result in an error if any diagnostics are emitted.
-    ///
-    /// # Errors
-    ///
-    /// Returns a list of errors if any occur.
-    pub fn run_parse(
-        parameters: &Parameters,
-        languages: &Languages,
-        content: &'a str,
-    ) -> Result<Self, Vec<String>> {
-        Simulated::run(|diagnostic| {
-            Self::parse(
-                diagnostic,
-                Span::call_site(),
-                parameters,
-                languages,
-                content,
-            )
-        })
     }
 
     #[must_use]

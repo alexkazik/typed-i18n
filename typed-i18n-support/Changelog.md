@@ -5,6 +5,7 @@
 * Extend clippy lints
 * Breaking: added non_exhaustive to public enum/struct
 * Breaking: Change should_abort_if_dirty to checkpoint and how it works
+* Breaking: Change Simulated into runner syntax
 
 ## 1.0.0 -- 2026-05-25
 

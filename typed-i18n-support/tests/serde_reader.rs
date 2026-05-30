@@ -15,48 +15,57 @@ use typed_i18n_support::messages::Messages;
 #[cfg(feature = "json")]
 #[test]
 fn bad_version() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_json(),
-        &Common::languages_en_de(),
-        r#"{"_version": 3, "hello": {"en": "Hello"} }"#,
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_json(),
+                &Common::languages_en_de(),
+                r#"{"_version": 3, "hello": {"en": "Hello"} }"#,
+            );
+        },
+        &["Span: _version is not 2"],
     );
-    diagnostic.assert(&["Span: _version is not 2"]);
 }
 
 #[cfg(feature = "json")]
 #[test]
 fn invalid_json() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_json(),
-        &Common::languages_en_de(),
-        r#"{"hello": {"en": 4} }"#,
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_json(),
+                &Common::languages_en_de(),
+                r#"{"hello": {"en": 4} }"#,
+            );
+        },
+        &[
+            "Span: Invalid JSON format, data did not match any variant of untagged enum ObjectOrString at line 1 column 21",
+        ],
     );
-    diagnostic.assert(&[
-        "Span: Invalid JSON format, data did not match any variant of untagged enum ObjectOrString at line 1 column 21",
-    ]);
 }
 
 #[cfg(feature = "yaml")]
 #[test]
 fn invalid_yaml() {
-    let diagnostic = &mut Simulated::new();
-    let _: Messages = Messages::parse(
-        diagnostic,
-        Common::span(),
-        &Common::parameters_yaml(),
-        &Common::languages_en_de(),
-        r#"
+    Simulated::run(
+        |diagnostic| {
+            let _: Messages = Messages::parse(
+                diagnostic,
+                Common::span(),
+                &Common::parameters_yaml(),
+                &Common::languages_en_de(),
+                r#"
 hello:
   en: 4
 "#,
+            );
+        },
+        &[
+            "Span: Invalid YAML format, data did not match any variant of untagged enum ObjectOrString at line 2 column 1",
+        ],
     );
-    diagnostic.assert(&[
-        "Span: Invalid YAML format, data did not match any variant of untagged enum ObjectOrString at line 2 column 1",
-    ]);
 }
