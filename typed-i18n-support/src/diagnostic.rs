@@ -1,4 +1,6 @@
 use core::fmt::Display;
+use core::iter::once;
+use proc_macro2::{Span, TokenStream};
 use syn::spanned::Spanned;
 
 /// Simple Diagnostic trait for use in `proc_macro` and for testing.
@@ -61,8 +63,36 @@ impl Diagnostic for Simulated {
 }
 
 /// Diagnostics with the crate `proc_macro_error`.
-#[expect(clippy::exhaustive_structs, reason = "this is part of the public API")]
-pub struct ProcMacroError;
+pub struct ProcMacroError {
+    aborted: bool,
+    errors: TokenStream,
+}
+
+impl ProcMacroError {
+    /// Run the proc macro with diagnostics.
+    #[must_use]
+    #[inline]
+    pub fn run<F>(f: F) -> TokenStream
+    where
+        F: FnOnce(&mut ProcMacroError) -> Result<TokenStream, (Span, String)>,
+    {
+        let mut diagnostic = Self {
+            aborted: false,
+            errors: TokenStream::new(),
+        };
+
+        match f(&mut diagnostic) {
+            Ok(mut result) => {
+                result.extend(once(diagnostic.errors));
+                result
+            }
+            Err((span, message)) => {
+                diagnostic.emit_error(span, message);
+                diagnostic.errors
+            }
+        }
+    }
+}
 
 impl Diagnostic for ProcMacroError {
     fn emit_error<S, T>(&mut self, span: S, message: T)
@@ -70,11 +100,22 @@ impl Diagnostic for ProcMacroError {
         S: Spanned,
         T: Display,
     {
-        proc_macro_error::emit_error!(span.span(), message);
+        if !self.aborted {
+            use quote::ToTokens as _;
+
+            proc_macro_error::Diagnostic::spanned(
+                span.span(),
+                proc_macro_error::Level::Error,
+                message.to_string(),
+            )
+            .to_tokens(&mut self.errors);
+        }
     }
 
+    #[inline]
     fn checkpoint(&mut self) {
-        // TODO: adapt new behaviour
-        proc_macro_error::abort_if_dirty();
+        if !self.errors.is_empty() {
+            self.aborted = true;
+        }
     }
 }

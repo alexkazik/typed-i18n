@@ -53,7 +53,7 @@ impl Builder {
                         builder_span,
                         "builder mixed_str is only available with the feature alloc",
                     );
-                    BuilderVariant::StaticStr
+                    BuilderVariant::MixedStr
                 }
             } else if builder_input == "_" {
                 BuilderVariant::Generic

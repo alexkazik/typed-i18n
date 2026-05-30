@@ -5,12 +5,17 @@ use proc_macro2::Span;
 use syn::Attribute;
 
 impl Attributes {
+    /// Parse Attributes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if an unrecoverable error occurred.
     pub fn parse<D>(
         diagnostic: &mut D,
         span: Span,
         with_mixed_str: bool,
         attrs: Vec<Attribute>,
-    ) -> Self
+    ) -> Result<Self, (Span, String)>
     where
         D: Diagnostic,
     {
@@ -33,26 +38,20 @@ impl Attributes {
             }
         }
 
-        if parameters.is_none() {
-            diagnostic.emit_error(span, "missing parameters");
-        }
-        if builders.is_empty() {
-            diagnostic.emit_error(span, "no builders specified");
-        }
+        match parameters {
+            None => Err((span, "missing parameters".to_owned())),
+            Some(parameters) => {
+                if builders.is_empty() {
+                    diagnostic.emit_error(span, "no builders specified");
+                }
 
-        diagnostic.checkpoint();
+                diagnostic.checkpoint();
 
-        let parameters = parameters.unwrap_or(Parameters {
-            span,
-            filename: "*.*".to_owned(),
-            separator: "_".to_owned(),
-            global: None,
-            ignore_languages: Vec::new(),
-        });
-
-        Attributes {
-            builders,
-            parameters,
+                Ok(Attributes {
+                    builders,
+                    parameters,
+                })
+            }
         }
     }
 }

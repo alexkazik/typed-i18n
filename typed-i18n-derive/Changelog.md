@@ -3,6 +3,7 @@
 ## upcoming
 
 * Extend clippy lints
+* Change ProcMacroError into runner syntax
 
 ## 1.0.0 -- 2026-05-25
 

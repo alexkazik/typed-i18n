@@ -291,7 +291,7 @@ dependencies = [
 name = "typed-i18n-derive"
 version = "1.0.0"
 dependencies = [
- "proc-macro-error",
+ "proc-macro2",
  "syn 3.0.14",
  "typed-i18n-support",
 ]
