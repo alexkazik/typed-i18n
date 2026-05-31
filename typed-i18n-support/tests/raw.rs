@@ -1,3 +1,10 @@
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::let_underscore_must_use,
+    clippy::needless_raw_strings,
+    clippy::tests_outside_test_module
+)]
+
 mod common;
 
 use crate::common::Common;
@@ -10,7 +17,7 @@ use typed_i18n_support::messages::Messages;
 #[test]
 fn no_extension() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Parameters::run_new("_", "_"),
@@ -23,7 +30,7 @@ fn no_extension() {
 #[test]
 fn unknown_extension() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Parameters::run_new("_._", "_"),
@@ -36,7 +43,7 @@ fn unknown_extension() {
 #[test]
 fn no_messages() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -49,7 +56,7 @@ fn no_messages() {
 #[test]
 fn language_warning() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -100,7 +107,7 @@ fn language_warning_no_windcard() {
     let diagnostic = &mut Simulated::new();
     let mut parameters = Common::parameters_lrc();
     parameters.ignore_languages = vec!["u*".into()];
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &parameters,
@@ -117,7 +124,7 @@ unk Hello
 #[test]
 fn mismatching_types() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -134,7 +141,7 @@ de Hallo *{name}
 #[test]
 fn duplicate_typed_parameter() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -150,7 +157,7 @@ en Hello *{name}/*{name}
 #[test]
 fn key_without_values() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -167,7 +174,7 @@ en Hello
 #[test]
 fn parse_error1() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -183,7 +190,7 @@ en Hello %{
 #[test]
 fn parse_error2() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),

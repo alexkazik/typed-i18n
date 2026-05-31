@@ -6,39 +6,42 @@ use syn::Type;
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(crate) enum BuilderVariant {
-    StaticStr,
-    MixedStr,
     Generic,
+    MixedStr,
     Named,
+    StaticStr,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(crate) enum StrConversion {
-    Ref,
     AsRef,
+    Ref,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(crate) enum InputVariant {
-    None,
     Generic,
     Named,
+    None,
 }
 
 #[derive(Copy, Clone, Eq, PartialEq)]
 pub(crate) enum InputConversion {
-    Value,
+    AsRef,
     Into,
     Ref,
-    AsRef,
+    Value,
 }
 
 impl Builder {
-    pub(crate) fn parse<D: Diagnostic>(
+    pub(crate) fn parse<D>(
         diagnostic: &mut D,
         parser: &mut Parser,
         with_mixed_str: bool,
-    ) -> Option<Self> {
+    ) -> Option<Self>
+    where
+        D: Diagnostic,
+    {
         if let Some((builder_span, builder_input)) = parser.remove("builder") {
             let builder = if builder_input == "static_str" {
                 BuilderVariant::StaticStr
@@ -67,7 +70,7 @@ impl Builder {
                     parser.span(),
                     format!("invalid builder type: {builder_type}"),
                 );
-                syn::parse_str::<Type>("T").unwrap()
+                create_type_t()
             });
             let prefix = parser.remove("prefix").map(|p| p.1);
             let str_conversion =
@@ -122,4 +125,26 @@ impl Builder {
             None
         }
     }
+}
+
+fn create_type_t() -> Type {
+    use syn::punctuated::Punctuated;
+    use syn::{Path, PathArguments, PathSegment, TypePath};
+
+    // this is identical to `syn::parse_str::<Type>("T").unwrap()`
+    Type::Path(TypePath {
+        attrs: vec![],
+        qself: None,
+        path: Path {
+            leading_colon: None,
+            segments: {
+                let mut p = Punctuated::new();
+                p.push(PathSegment {
+                    ident: Ident::new("T", Span::call_site()),
+                    arguments: PathArguments::None,
+                });
+                p
+            },
+        },
+    })
 }

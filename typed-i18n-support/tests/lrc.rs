@@ -1,3 +1,10 @@
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::let_underscore_must_use,
+    clippy::needless_raw_strings,
+    clippy::tests_outside_test_module
+)]
+
 mod common;
 
 use crate::common::Common;
@@ -7,7 +14,7 @@ use typed_i18n_support::messages::Messages;
 #[test]
 fn duplicate_key1() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -25,7 +32,7 @@ en Hello
 #[test]
 fn duplicate_key2() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -45,7 +52,7 @@ en world
 #[test]
 fn duplicate_language() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),
@@ -62,7 +69,7 @@ en Hello
 #[test]
 fn value_without_key() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_lrc(),

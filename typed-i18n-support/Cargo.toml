@@ -28,3 +28,6 @@ unicode-ident = { version = "1", default-features = false }
 default = ["json", "yaml"]
 json = ["dep:serde", "dep:serde_json", "indexmap/serde"]
 yaml = ["dep:serde", "dep:serde_yaml", "indexmap/serde"]
+
+[lints]
+workspace = true

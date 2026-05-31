@@ -1,9 +1,7 @@
 #![no_std]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![cfg_attr(not(test), forbid(unused_crate_dependencies))]
-#![forbid(unsafe_code)]
-#![forbid(missing_docs)]
-#![warn(clippy::pedantic)]
+#![warn(missing_docs)]
+#![expect(clippy::pub_use, reason = "Re-Export from other crate")]
 
 //! Convert a language file and an enum into a type safe i18n system.
 //!
@@ -152,7 +150,15 @@
 //!
 //! Example:
 //!
-//! `#[typed_i18n(filename = "example.yaml", separator = "_")]`
+//! ```
+//! # #[cfg(all(feature = "yaml", feature = "alloc"))] {
+//! # use typed_i18n::TypedI18N;
+//! # #[derive(Copy, Clone, TypedI18N)]
+//! #[typed_i18n(filename = "example.yaml", separator = "_")]
+//! # #[typed_i18n(builder = "static_str")]
+//! # enum Language { En, De }
+//! # }
+//! ```
 //!
 //! The messages can be supplied in
 //! - yaml (as seen in the examples above)

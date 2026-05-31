@@ -1,3 +1,8 @@
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
 use crate::derive::Language;
 
 mod derive {
@@ -9,8 +14,8 @@ mod derive {
     #[typed_i18n(filename = "example.lrc")]
     #[typed_i18n(builder = "static_str")]
     pub enum Language {
-        En,
         De,
+        En,
     }
 }
 

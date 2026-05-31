@@ -5,12 +5,15 @@ use proc_macro2::Span;
 use syn::Attribute;
 
 impl Attributes {
-    pub fn parse<D: Diagnostic>(
+    pub fn parse<D>(
         diagnostic: &mut D,
         span: Span,
         with_mixed_str: bool,
         attrs: Vec<Attribute>,
-    ) -> Self {
+    ) -> Self
+    where
+        D: Diagnostic,
+    {
         let mut parameters = None;
         let mut builders = Vec::new();
         for a in attrs {
@@ -41,15 +44,15 @@ impl Attributes {
 
         let parameters = parameters.unwrap_or(Parameters {
             span,
-            filename: "*.*".to_string(),
-            separator: "_".to_string(),
+            filename: "*.*".to_owned(),
+            separator: "_".to_owned(),
             global: None,
             ignore_languages: Vec::new(),
         });
 
         Attributes {
-            parameters,
             builders,
+            parameters,
         }
     }
 }

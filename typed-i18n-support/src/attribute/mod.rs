@@ -1,40 +1,84 @@
-use crate::attribute::builder::{BuilderVariant, InputConversion, InputVariant, StrConversion};
-use proc_macro2::{Ident, Span};
-use syn::Type;
-
 pub(crate) mod attributes;
 pub(crate) mod builder;
 pub(crate) mod parameters;
 pub(crate) mod parser;
 
+use crate::attribute::builder::{BuilderVariant, InputConversion, InputVariant, StrConversion};
+use proc_macro2::{Ident, Span};
+use syn::Type;
+
+#[expect(
+    clippy::partial_pub_fields,
+    reason = "parameters should be publicly accessible"
+)]
 pub struct Attributes {
+    builders: Vec<Builder>,
     pub parameters: Parameters,
-    pub(crate) builders: Vec<Builder>,
+}
+
+impl Attributes {
+    pub(crate) fn builders(&self) -> &[Builder] {
+        &self.builders
+    }
 }
 
 pub(crate) struct Builder {
-    pub(crate) span: Span,
-    #[allow(clippy::struct_field_names)] // because of a false positive
-    pub(crate) builder_variant: BuilderVariant,
-    #[allow(clippy::struct_field_names)] // because of a false positive
-    pub(crate) builder_type: Type,
-    pub(crate) prefix: Option<String>,
-    pub(crate) str_conversion: StrConversion,
-    pub(crate) input_ident: Ident,
-    pub(crate) input_variant: InputVariant,
-    pub(crate) input_conversion: InputConversion,
+    builder_type: Type,
+    builder_variant: BuilderVariant,
+    input_conversion: InputConversion,
+    input_ident: Ident,
+    input_variant: InputVariant,
+    prefix: Option<String>,
+    span: Span,
+    str_conversion: StrConversion,
 }
 
+impl Builder {
+    pub(crate) fn span(&self) -> Span {
+        self.span
+    }
+
+    pub(crate) fn builder_variant(&self) -> BuilderVariant {
+        self.builder_variant
+    }
+
+    pub(crate) fn builder_type(&self) -> &Type {
+        &self.builder_type
+    }
+
+    pub(crate) fn prefix(&self) -> Option<&str> {
+        self.prefix.as_deref()
+    }
+
+    pub(crate) fn str_conversion(&self) -> StrConversion {
+        self.str_conversion
+    }
+
+    pub(crate) fn input_ident(&self) -> &Ident {
+        &self.input_ident
+    }
+
+    pub(crate) fn input_variant(&self) -> InputVariant {
+        self.input_variant
+    }
+
+    pub(crate) fn input_conversion(&self) -> InputConversion {
+        self.input_conversion
+    }
+}
+
+#[non_exhaustive]
 pub struct Parameters {
-    pub span: Span,
     pub filename: String,
-    /// Used for joining key parts in serde tree input.
-    pub separator: String,
     pub global: Option<Global>,
     pub ignore_languages: Vec<String>,
+    /// Used for joining key parts in serde tree input.
+    pub separator: String,
+    pub span: Span,
 }
 
 #[derive(Copy, Clone)]
+#[non_exhaustive]
 pub enum Global {
     Atomic,
 }
@@ -43,11 +87,11 @@ impl Parameters {
     #[must_use]
     pub fn run_new(filename: &str, separator: &str) -> Self {
         Self {
-            span: Span::call_site(),
-            filename: filename.to_string(),
-            separator: separator.to_string(),
+            filename: filename.to_owned(),
             global: None,
             ignore_languages: Vec::new(),
+            separator: separator.to_owned(),
+            span: Span::call_site(),
         }
     }
 

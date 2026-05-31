@@ -1,17 +1,16 @@
 use crate::messages::message_line::MessageLine;
 use crate::messages::param_type::ParamType;
+use alloc::borrow::Cow;
 use indexmap::IndexMap;
-use std::borrow::Cow;
 
 #[cfg_attr(any(feature = "yaml", feature = "json"), derive(::serde::Serialize))]
 pub struct Message<'a> {
-    #[cfg_attr(any(feature = "yaml", feature = "json"), serde(skip))]
-    pub(crate) path: Vec<Cow<'a, str>>,
-    #[cfg_attr(any(feature = "yaml", feature = "json"), serde(skip))]
-    pub(crate) params: Vec<(String, ParamType)>,
     #[cfg_attr(any(feature = "yaml", feature = "json"), serde(flatten))]
-    #[allow(clippy::struct_field_names)]
-    pub(crate) message_lines: IndexMap<Cow<'a, str>, MessageLine<'a>>,
+    message_lines: IndexMap<Cow<'a, str>, MessageLine<'a>>,
+    #[cfg_attr(any(feature = "yaml", feature = "json"), serde(skip))]
+    params: Vec<(String, ParamType)>,
+    #[cfg_attr(any(feature = "yaml", feature = "json"), serde(skip))]
+    path: Vec<Cow<'a, str>>,
 }
 
 impl<'a, 'b: 'a> IntoIterator for &'b Message<'a> {
@@ -25,8 +24,23 @@ impl<'a, 'b: 'a> IntoIterator for &'b Message<'a> {
 }
 
 impl<'a> Message<'a> {
+    pub(crate) fn new(
+        path: Vec<Cow<'a, str>>,
+        params: Vec<(String, ParamType)>,
+        message_lines: IndexMap<Cow<'a, str>, MessageLine<'a>>,
+    ) -> Self {
+        Self {
+            message_lines,
+            params,
+            path,
+        }
+    }
+
     #[must_use]
-    pub fn iter<'b: 'a>(&'b self) -> MessageIter<'a, 'b> {
+    pub fn iter<'b>(&'b self) -> MessageIter<'a, 'b>
+    where
+        'b: 'a,
+    {
         self.into_iter()
     }
 
@@ -34,9 +48,18 @@ impl<'a> Message<'a> {
     pub fn path(&self) -> &[impl AsRef<str> + 'a] {
         &self.path
     }
+
+    pub(crate) fn params(&self) -> &[(String, ParamType)] {
+        &self.params
+    }
+
+    pub(crate) fn message_lines(&self) -> &IndexMap<Cow<'a, str>, MessageLine<'a>> {
+        &self.message_lines
+    }
 }
 
 pub struct MessageIter<'a, 'b> {
+    #[expect(clippy::absolute_paths, reason = "there are many Iter")]
     inner: indexmap::map::Iter<'b, Cow<'a, str>, MessageLine<'a>>,
 }
 

@@ -31,7 +31,7 @@ impl Builder for Cows {
 
     #[inline]
     fn push_str(mut self, i: &str) -> Self {
-        self.0.push(Cow::Owned(i.to_string()));
+        self.0.push(Cow::Owned(i.to_owned()));
         self
     }
 

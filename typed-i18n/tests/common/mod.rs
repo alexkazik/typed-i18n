@@ -2,9 +2,9 @@ use typed_i18n::{BuilderFromRef, BuilderFromValue};
 
 #[derive(PartialEq, Debug)]
 pub enum Output<T> {
-    Empty,
-    Const(&'static str),
     Built(Vec<Element<T>>),
+    Const(&'static str),
+    Empty,
 }
 
 #[derive(PartialEq, Debug)]
@@ -37,7 +37,7 @@ impl<T> typed_i18n::Builder for Tester<T> {
     }
 
     fn push_str(mut self, i: &str) -> Self {
-        self.0.push(Element::String(i.to_string()));
+        self.0.push(Element::String(i.to_owned()));
         self
     }
 
@@ -55,7 +55,7 @@ impl<T> BuilderFromValue<T> for Tester<T> {
 
 impl BuilderFromRef<str> for Tester<String> {
     fn push(mut self, i: &str) -> Self {
-        self.0.push(Element::T(i.to_string()));
+        self.0.push(Element::T(i.to_owned()));
         self
     }
 }

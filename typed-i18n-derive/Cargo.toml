@@ -24,3 +24,6 @@ default = ["alloc", "json", "yaml"]
 alloc = []
 json = ["typed-i18n-support/json"]
 yaml = ["typed-i18n-support/yaml"]
+
+[lints]
+workspace = true

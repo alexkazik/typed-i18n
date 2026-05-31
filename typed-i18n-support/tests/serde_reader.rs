@@ -1,4 +1,10 @@
 #![cfg(any(feature = "json", feature = "yaml"))]
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::let_underscore_must_use,
+    clippy::needless_raw_strings,
+    clippy::tests_outside_test_module
+)]
 
 mod common;
 
@@ -10,7 +16,7 @@ use typed_i18n_support::messages::Messages;
 #[test]
 fn bad_version() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_json(),
@@ -24,7 +30,7 @@ fn bad_version() {
 #[test]
 fn invalid_json() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_json(),
@@ -40,7 +46,7 @@ fn invalid_json() {
 #[test]
 fn invalid_yaml() {
     let diagnostic = &mut Simulated::new();
-    let _messages = Messages::parse(
+    let _: Messages = Messages::parse(
         diagnostic,
         Common::span(),
         &Common::parameters_yaml(),

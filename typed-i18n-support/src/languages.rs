@@ -1,11 +1,11 @@
 use crate::attribute::parser::Parser;
 use crate::diagnostic::{Diagnostic, Simulated};
-use convert_case::{Case, Casing};
+use convert_case::{Case, Casing as _};
+use core::mem;
+use core::slice::Iter;
 use proc_macro2::Span;
 use std::collections::HashSet;
-use std::mem;
-use std::slice::Iter;
-use syn::spanned::Spanned;
+use syn::spanned::Spanned as _;
 use syn::{Data, Fields, Ident};
 
 pub struct Languages(Vec<Language>);
@@ -16,7 +16,6 @@ impl Languages {
     }
 }
 
-#[allow(clippy::into_iter_without_iter)] // because of a false positive
 impl<'a> IntoIterator for &'a Languages {
     type Item = &'a Language;
     type IntoIter = Iter<'a, Language>;
@@ -25,6 +24,7 @@ impl<'a> IntoIterator for &'a Languages {
     }
 }
 
+#[expect(clippy::exhaustive_structs, reason = "this is part of the public API")]
 pub struct RawLanguages(pub Vec<Language>);
 
 impl RawLanguages {
@@ -41,11 +41,12 @@ impl<'a> IntoIterator for &'a RawLanguages {
     }
 }
 
+#[non_exhaustive]
 pub struct Language {
+    pub default: bool,
+    pub fallback: Vec<String>,
     pub ident: Ident,
     pub name: String,
-    pub fallback: Vec<String>,
-    pub default: bool,
 }
 
 impl Language {
@@ -54,15 +55,18 @@ impl Language {
     pub fn run_new(name: &str, fallback: &[&str]) -> Language {
         Language {
             ident: Ident::new(&name.to_case(Case::Pascal), Span::call_site()),
-            name: name.to_string(),
-            fallback: fallback.iter().map(ToString::to_string).collect(),
+            name: name.to_owned(),
+            fallback: fallback.iter().copied().map(ToOwned::to_owned).collect(),
             default: false,
         }
     }
 }
 
 impl RawLanguages {
-    pub fn parse<D: Diagnostic>(diagnostic: &mut D, span: Span, data: Data) -> Self {
+    pub fn parse<D>(diagnostic: &mut D, span_global: Span, data: Data) -> Self
+    where
+        D: Diagnostic,
+    {
         if let Data::Enum(data) = data {
             let mut values = Vec::new();
 
@@ -88,11 +92,11 @@ impl RawLanguages {
                                 fallback = f
                                     .split(|s: char| s.is_whitespace() || s == ',')
                                     .filter(|s| !s.is_empty())
-                                    .map(ToString::to_string)
+                                    .map(ToOwned::to_owned)
                                     .collect();
                             }
-                            if let Some((s, v)) = parser.remove("default") {
-                                match v.as_str() {
+                            if let Some((s, value)) = parser.remove("default") {
+                                match value.as_str() {
                                     "true" => {
                                         default = true;
                                     }
@@ -115,13 +119,13 @@ impl RawLanguages {
             }
 
             if values.is_empty() {
-                diagnostic.emit_error(span, "no variants found");
+                diagnostic.emit_error(span_global, "no variants found");
                 diagnostic.should_abort_if_dirty();
             }
 
             RawLanguages(values)
         } else {
-            diagnostic.emit_error(span, "only enums are supported");
+            diagnostic.emit_error(span_global, "only enums are supported");
             diagnostic.should_abort_if_dirty();
 
             RawLanguages(vec![])
@@ -129,11 +133,18 @@ impl RawLanguages {
     }
 
     /// Simplified function to run the into conversion, will result in an error if any diagnostics are emitted.
-    pub fn run_into(self) -> Result<Languages, Simulated> {
+    ///
+    /// # Errors
+    ///
+    /// Returns a list of errors if any occur.
+    pub fn run_into(self) -> Result<Languages, Vec<String>> {
         Simulated::run(|diagnostic| self.into(diagnostic, Span::call_site()))
     }
 
-    pub fn into<D: Diagnostic>(self, diagnostic: &mut D, span: Span) -> Languages {
+    pub fn into<D>(self, diagnostic: &mut D, span: Span) -> Languages
+    where
+        D: Diagnostic,
+    {
         let mut languages = self.0;
         if languages.is_empty() {
             diagnostic.emit_error(span, "no languages found");
@@ -146,6 +157,8 @@ impl RawLanguages {
             }
         } else if defaults > 1 {
             diagnostic.emit_error(span, "found more than one default language");
+        } else {
+            // found exactly one language -> everything ok
         }
         let names = languages.iter().map(|v| v.name.clone()).collect::<Vec<_>>();
         let mut seen_languages = HashSet::new();
@@ -157,16 +170,16 @@ impl RawLanguages {
             if v_fallback.contains(&v.name) {
                 diagnostic.emit_error(v.ident.span(), "fallback of itself");
             }
-            let (l, r) = v_fallback
+            let (oks, errs) = v_fallback
                 .into_iter()
                 .filter(|f| f != &v.name)
                 .partition::<Vec<_>, _>(|f| names.contains(f));
-            for r in r {
-                diagnostic.emit_error(v.ident.span(), format!("unknown fallback: {r}"));
+            for err in errs {
+                diagnostic.emit_error(v.ident.span(), format!("unknown fallback: {err}"));
             }
             v.fallback.clear();
             v.fallback.push(v.name.clone());
-            v.fallback.extend(l);
+            v.fallback.extend(oks);
             for name in &names {
                 if !v.fallback.contains(name) {
                     v.fallback.push(name.clone());

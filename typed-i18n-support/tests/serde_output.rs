@@ -1,4 +1,9 @@
 #![cfg(feature = "json")]
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
 use crate::common::Common;
 use typed_i18n_support::messages::Messages;
 

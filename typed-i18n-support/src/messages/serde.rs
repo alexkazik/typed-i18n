@@ -1,17 +1,16 @@
 use crate::diagnostic::Diagnostic;
-use crate::messages::MessagesAsTree;
 use crate::messages::messages::Messages;
 use crate::messages::raw::RawMessages;
+use alloc::borrow::Cow;
 use indexmap::IndexMap;
 use proc_macro2::Span;
-use std::borrow::Cow;
 
 #[derive(serde::Deserialize)]
 pub(crate) struct SerdeInput<'a> {
-    #[serde(rename = "_version", default = "default_version")]
-    version: usize,
     #[serde(borrow, flatten)]
     inner: IndexMap<Cow<'a, str>, ObjectOrString<'a>>,
+    #[serde(rename = "_version", default = "default_version")]
+    version: usize,
 }
 
 fn default_version() -> usize {
@@ -21,27 +20,29 @@ fn default_version() -> usize {
 #[derive(serde::Deserialize)]
 #[serde(untagged)]
 enum ObjectOrString<'a> {
-    LangMap(IndexMap<Cow<'a, str>, Cow<'a, str>>),
     Depth(IndexMap<Cow<'a, str>, Box<ObjectOrString<'a>>>),
+    LangMap(IndexMap<Cow<'a, str>, Cow<'a, str>>),
 }
 
 impl<'a> ObjectOrString<'a> {
-    fn into_outer<D: Diagnostic>(
+    fn into_outer<D>(
         self,
         diagnostic: &mut D,
         span: Span,
         separator: &str,
         result: &mut RawMessages<'a>,
         keys: &mut Vec<Cow<'a, str>>,
-    ) {
+    ) where
+        D: Diagnostic,
+    {
         match self {
             ObjectOrString::LangMap(l) => {
-                let key = if keys.len() == 1 {
-                    keys[0].clone()
+                let key = if let [key] = keys.as_slice() {
+                    key.clone()
                 } else {
                     Cow::Owned(keys.join(separator))
                 };
-                if result.0.insert(key.clone(), (keys.clone(), l)).is_some() {
+                if result.insert(key.clone(), (keys.clone(), l)).is_some() {
                     diagnostic.emit_error(
                         span,
                         format!(r#"duplicate key "{key}", created from {keys:?}"#),
@@ -59,23 +60,24 @@ impl<'a> ObjectOrString<'a> {
     }
 }
 
-impl<'a> RawMessages<'a> {
-    pub(crate) fn parse_serde<D: Diagnostic>(
-        diagnostic: &mut D,
-        span: Span,
-        separator: &str,
-        key_map: SerdeInput<'a>,
-    ) -> RawMessages<'a> {
-        if key_map.version != 2 {
-            diagnostic.emit_error(span, "_version is not 2");
-        }
-        let mut result = RawMessages(IndexMap::new());
-        key_map.inner.into_iter().for_each(|(k, v)| {
-            v.into_outer(diagnostic, span, separator, &mut result, &mut vec![k]);
-        });
-
-        result
+pub(crate) fn parse_serde<'a, D>(
+    diagnostic: &mut D,
+    span: Span,
+    separator: &str,
+    key_map: SerdeInput<'a>,
+) -> RawMessages<'a>
+where
+    D: Diagnostic,
+{
+    if key_map.version != 2 {
+        diagnostic.emit_error(span, "_version is not 2");
     }
+    let mut result = IndexMap::new();
+    key_map.inner.into_iter().for_each(|(k, v)| {
+        v.into_outer(diagnostic, span, separator, &mut result, &mut vec![k]);
+    });
+
+    result
 }
 
 #[derive(::serde::Serialize)]
@@ -86,10 +88,10 @@ pub(super) enum MessagesTreeInner<'a> {
 }
 
 impl<'a> MessagesTreeInner<'a> {
-    fn object(&mut self) -> &mut IndexMap<&'a str, Box<MessagesTreeInner<'a>>> {
+    fn object(&mut self) -> Option<&mut IndexMap<&'a str, Box<MessagesTreeInner<'a>>>> {
         match self {
-            MessagesTreeInner::Object(o) => o,
-            MessagesTreeInner::String(_) => panic!("called object() on a String"),
+            MessagesTreeInner::Object(o) => Some(o),
+            MessagesTreeInner::String(_) => None,
         }
     }
 }
@@ -101,12 +103,21 @@ impl<'a> Messages<'a> {
         for (_, m) in self {
             let mut ptr = &mut inner;
             for p in m.path() {
-                ptr = ptr
+                match ptr
                     .entry(p.as_ref())
                     .or_insert_with(|| Box::new(MessagesTreeInner::Object(IndexMap::new())))
-                    .object();
+                    .object()
+                {
+                    Some(new_ptr) => ptr = new_ptr,
+                    None => {
+                        return MessagesAsTree {
+                            _version: 0,
+                            inner: MessagesTreeInner::Object(IndexMap::new()),
+                        };
+                    }
+                }
             }
-            for (l, mkl) in &m.message_lines {
+            for (l, mkl) in m.message_lines() {
                 ptr.insert(l, Box::new(MessagesTreeInner::String(mkl.borrow_line())));
             }
         }
@@ -116,4 +127,13 @@ impl<'a> Messages<'a> {
             inner: MessagesTreeInner::Object(inner),
         }
     }
+}
+
+/// Helper to save the messages in tree form with serde.
+#[cfg(any(feature = "yaml", feature = "json"))]
+#[derive(::serde::Serialize)]
+pub struct MessagesAsTree<'a> {
+    _version: usize,
+    #[serde(flatten)]
+    inner: MessagesTreeInner<'a>,
 }

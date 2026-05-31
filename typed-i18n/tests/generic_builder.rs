@@ -1,4 +1,9 @@
 #![cfg(feature = "alloc")]
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
 use crate::common::{Element, Output, Tester};
 use crate::derive::Language;
 
@@ -13,8 +18,8 @@ mod derive {
     #[typed_i18n(filename = "example.lrc")]
     #[typed_i18n(builder = "_")]
     pub enum Language {
-        En,
         De,
+        En,
     }
 }
 
@@ -24,12 +29,12 @@ fn generic_builder() {
         Language::En.hello_you::<Tester<()>>("you"),
         Output::Built(vec![
             Element::Const("Hello "),
-            Element::String("you".to_string()),
+            Element::String("you".to_owned()),
         ])
     );
 
     assert_eq!(
         Language::De.hello_you::<String>("du"),
-        "Hallo du".to_string()
+        "Hallo du".to_owned()
     );
 }

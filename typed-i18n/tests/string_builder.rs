@@ -1,4 +1,10 @@
 #![cfg(feature = "alloc")]
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
+extern crate alloc;
 
 use crate::derive::Language;
 use typed_i18n::Builder;
@@ -7,7 +13,7 @@ mod derive {
     #![no_implicit_prelude]
 
     use crate::StringBuilder;
-    use ::std::string::String;
+    use ::alloc::string::String;
     use ::typed_i18n::TypedI18N;
 
     #[derive(Copy, Clone, TypedI18N)]
@@ -15,8 +21,8 @@ mod derive {
     #[typed_i18n(builder = "String", prefix = "s_")]
     #[typed_i18n(builder = "StringBuilder", prefix = "sb_")]
     pub enum Language {
-        En,
         De,
+        En,
     }
 }
 

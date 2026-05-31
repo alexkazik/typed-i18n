@@ -63,7 +63,7 @@ impl Builder for HtmlBuilder {
                 self.v = Value::Const(i);
             }
             Value::Const(c) => {
-                let mut s = (**c).to_string();
+                let mut s = (**c).to_owned();
                 String::push_str(&mut s, i);
                 self.v = Value::String(s);
             }
@@ -78,10 +78,10 @@ impl Builder for HtmlBuilder {
     fn push_str(mut self, i: &str) -> Self {
         match &mut self.v {
             Value::None => {
-                self.v = Value::String(i.to_string());
+                self.v = Value::String(i.to_owned());
             }
             Value::Const(c) => {
-                let mut s = (**c).to_string();
+                let mut s = (**c).to_owned();
                 String::push_str(&mut s, i);
                 self.v = Value::String(s);
             }

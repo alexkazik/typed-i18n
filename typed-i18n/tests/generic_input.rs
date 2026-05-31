@@ -1,3 +1,8 @@
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
 use crate::common::{Element, Output};
 use crate::derive::Language;
 
@@ -13,9 +18,9 @@ mod derive {
     #[typed_i18n(filename = "example.lrc")]
     #[typed_i18n(builder = "Tester<bool>", input = "_")]
     pub enum Language {
-        En,
-        #[allow(dead_code)]
+        #[expect(dead_code)]
         De,
+        En,
     }
 }
 
@@ -25,7 +30,7 @@ fn generic_input() {
         Language::En.hello_you_w_icon("you", false),
         Output::Built(vec![
             Element::Const("Hello "),
-            Element::String("you".to_string()),
+            Element::String("you".to_owned()),
             Element::T(false),
         ])
     );

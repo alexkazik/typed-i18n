@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+#![expect(clippy::allow_attributes_without_reason, clippy::expect_used)]
 
 use proc_macro2::Span;
 use typed_i18n_support::attribute::Parameters;

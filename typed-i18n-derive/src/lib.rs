@@ -1,7 +1,4 @@
-#![forbid(unsafe_code)]
-#![forbid(missing_docs)]
-#![forbid(unused_crate_dependencies)]
-#![warn(clippy::pedantic)]
+#![warn(missing_docs, unused_crate_dependencies)]
 
 //! Derive macro for [typed-i18n](https://docs.rs/typed-i18n/latest/typed-i18n/).
 
@@ -9,7 +6,7 @@ use proc_macro::TokenStream;
 use proc_macro_error::{abort, proc_macro_error};
 use std::path::PathBuf;
 use std::{env, fs};
-use syn::spanned::Spanned;
+use syn::spanned::Spanned as _;
 use syn::{DeriveInput, parse_macro_input};
 use typed_i18n_support::attribute::Attributes;
 use typed_i18n_support::diagnostic::ProcMacroError;
@@ -32,6 +29,10 @@ pub fn typed_i18n(item: TokenStream) -> TokenStream {
             .or(env::var("CARGO_MANIFEST_DIR"))
             .unwrap_or_else(|_| ".".into());
         let mut path = PathBuf::from(project_root);
+        #[expect(
+            clippy::pathbuf_init_then_push,
+            reason = "this doesn't require cloning the newly created path"
+        )]
         path.push(&attributes.parameters.filename);
         path
     };
@@ -51,13 +52,15 @@ pub fn typed_i18n(item: TokenStream) -> TokenStream {
         &contents,
     );
 
+    #[expect(clippy::expect_used, reason = "it's an actual error")]
     let current_dir = env::current_dir().expect("Unable to get current directory");
 
+    #[expect(clippy::expect_used, reason = "it's an actual error")]
     let relative_path = current_dir
         .join(file_path)
         .to_str()
         .expect("path contains invalid unicode")
-        .to_string();
+        .to_owned();
 
     attributes
         .generate(

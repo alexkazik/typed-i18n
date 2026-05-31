@@ -1,7 +1,13 @@
 #![cfg(feature = "alloc")]
+#![expect(
+    clippy::allow_attributes_without_reason,
+    clippy::tests_outside_test_module
+)]
+
+extern crate alloc;
 
 use crate::derive::Language;
-use std::borrow::Cow;
+use alloc::borrow::Cow;
 
 mod derive {
     #![no_implicit_prelude]
@@ -12,8 +18,8 @@ mod derive {
     #[typed_i18n(filename = "example.lrc")]
     #[typed_i18n(builder = "_")]
     pub enum Language {
-        En,
         De,
+        En,
     }
 }
 
@@ -24,7 +30,7 @@ fn string() {
 
     assert_eq!(
         Language::En.hello_you::<String>("you"),
-        "Hello you".to_string()
+        "Hello you".to_owned()
     );
 
     assert_eq!(Language::En.maybe_note::<String>(), "");
@@ -44,7 +50,7 @@ fn cow() {
 
     assert_eq!(
         Language::En.hello_you::<Cow<'static, str>>("you"),
-        Cow::<'static, str>::Owned("Hello you".to_string())
+        Cow::<'static, str>::Owned("Hello you".to_owned())
     );
 
     assert_eq!(

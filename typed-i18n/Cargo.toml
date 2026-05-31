@@ -28,3 +28,6 @@ default = ["alloc", "json", "yaml"]
 alloc = ["typed-i18n-derive/alloc"]
 json = ["typed-i18n-derive/json"]
 yaml = ["typed-i18n-derive/yaml"]
+
+[lints]
+workspace = true

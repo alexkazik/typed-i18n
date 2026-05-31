@@ -112,7 +112,9 @@ Fields:
 
 Example:
 
-`#[typed_i18n(filename = "example.yaml", separator = "_")]`
+```rust
+#[typed_i18n(filename = "example.yaml", separator = "_")]
+```
 
 The messages can be supplied in
 - yaml (as seen in the examples above)

@@ -2,21 +2,20 @@ use crate::attribute::builder::{BuilderVariant, InputConversion, InputVariant, S
 use crate::attribute::{Attributes, Builder, Global};
 use crate::diagnostic::Diagnostic;
 use crate::languages::{Language, Languages};
-use crate::messages::message::Message;
 use crate::messages::message_line::MessageLine;
 use crate::messages::messages::Messages;
 use crate::messages::param_type::ParamType;
 use crate::messages::piece::Piece;
-use convert_case::{Case, Casing};
+use alloc::borrow::Cow;
+use convert_case::{Case, Casing as _};
 use indexmap::IndexMap;
 use proc_macro2::Ident;
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
-use std::borrow::Cow;
 use syn::{LitInt, Type, Visibility};
 
 impl Attributes {
-    pub fn generate<D: Diagnostic>(
+    pub fn generate<D>(
         &self,
         diagnostic: &mut D,
         vis: &Visibility,
@@ -24,7 +23,10 @@ impl Attributes {
         relative_path: &str,
         languages: &Languages,
         messages: &Messages,
-    ) -> TokenStream {
+    ) -> TokenStream
+    where
+        D: Diagnostic,
+    {
         diagnostic.should_abort_if_dirty();
 
         let mut inner = TokenStream::new();
@@ -33,7 +35,7 @@ impl Attributes {
             const _DEPENDENCY: &'static str = include_str!(#relative_path);
         ));
 
-        for builder in &self.builders {
+        for builder in self.builders() {
             builder.generate(diagnostic, vis, enum_ident, languages, messages, &mut inner);
         }
 
@@ -51,7 +53,8 @@ impl Attributes {
 }
 
 impl Builder {
-    fn generate<D: Diagnostic>(
+    #[expect(clippy::too_many_lines, reason = "to be improved")]
+    fn generate<D>(
         &self,
         diagnostic: &mut D,
         vis: &Visibility,
@@ -59,31 +62,27 @@ impl Builder {
         languages: &Languages,
         messages: &Messages,
         output: &mut TokenStream,
-    ) {
-        let prefix = self.prefix.as_deref().unwrap_or("");
+    ) where
+        D: Diagnostic,
+    {
+        let prefix = self.prefix().unwrap_or("");
 
-        if (self.builder_variant == BuilderVariant::StaticStr
-            || self.builder_variant == BuilderVariant::MixedStr)
-            && self.input_variant != InputVariant::None
+        if (self.builder_variant() == BuilderVariant::StaticStr
+            || self.builder_variant() == BuilderVariant::MixedStr)
+            && self.input_variant() != InputVariant::None
         {
-            diagnostic.emit_error(self.span, "special builder can't have an input");
+            diagnostic.emit_error(self.span(), "special builder can't have an input");
 
             return;
         }
-        for (
-            k,
-            Message {
-                params,
-                message_lines,
-                ..
-            },
-        ) in messages
-        {
-            if self.builder_variant == BuilderVariant::StaticStr && !params.is_empty() {
+        for (k, message) in messages {
+            let params = message.params();
+            let message_lines = message.message_lines();
+            if self.builder_variant() == BuilderVariant::StaticStr && !params.is_empty() {
                 // non-static result
                 continue;
             }
-            if self.input_variant == InputVariant::None
+            if self.input_variant() == InputVariant::None
                 && message_lines.iter().any(|(_, m)| {
                     m.borrow_pieces()
                         .iter()
@@ -93,7 +92,7 @@ impl Builder {
                 // non-input builder with input message
                 continue;
             }
-            let fn_ident = Ident::new(&format!("{prefix}{k}"), self.span);
+            let fn_ident = Ident::new(&format!("{prefix}{k}"), self.span());
             output.extend(quote!(
                 #vis fn #fn_ident
             ));
@@ -101,9 +100,9 @@ impl Builder {
             let mut args = TokenStream::new();
             args.extend(quote!(self,));
             for (p_name, p_type) in params {
-                let p_name_ident = Ident::new(p_name, self.span);
+                let p_name_ident = Ident::new(p_name, self.span());
                 if *p_type == ParamType::Str {
-                    if self.str_conversion == StrConversion::Ref {
+                    if self.str_conversion() == StrConversion::Ref {
                         args.extend(quote!(#p_name_ident : &str,));
                     } else {
                         let input =
@@ -111,11 +110,11 @@ impl Builder {
                         args.extend(quote!(#p_name_ident : #input,));
                         generics.push((*p_type, input));
                     }
-                } else if self.input_conversion == InputConversion::Ref {
-                    let input_ident = &self.input_ident;
+                } else if self.input_conversion() == InputConversion::Ref {
+                    let input_ident = self.input_ident();
                     args.extend(quote!(#p_name_ident : &#input_ident,));
-                } else if self.input_conversion == InputConversion::Value {
-                    let input_ident = &self.input_ident;
+                } else if self.input_conversion() == InputConversion::Value {
+                    let input_ident = self.input_ident();
                     args.extend(quote!(#p_name_ident : #input_ident,));
                 } else {
                     let input = Ident::new(&format!("T{}", generics.len() + 1), Span::call_site());
@@ -123,13 +122,13 @@ impl Builder {
                     generics.push((*p_type, input));
                 }
             }
-            if !generics.is_empty() || self.builder_variant == BuilderVariant::Generic {
-                let input_ident = &self.input_ident;
+            if !generics.is_empty() || self.builder_variant() == BuilderVariant::Generic {
+                let input_ident = self.input_ident();
                 output.extend(quote!(<));
-                if self.builder_variant == BuilderVariant::Generic {
+                if self.builder_variant() == BuilderVariant::Generic {
                     output.extend(quote!(T,));
                 }
-                if self.input_variant == InputVariant::Generic
+                if self.input_variant() == InputVariant::Generic
                     && generics.iter().any(|(t, _)| *t == ParamType::Typed)
                 {
                     output.extend(quote!(#input_ident,));
@@ -140,24 +139,24 @@ impl Builder {
                 output.extend(quote!(>));
             }
             output.extend(quote!((#args)));
-            let return_static_str = (self.builder_variant == BuilderVariant::StaticStr
-                || self.builder_variant == BuilderVariant::MixedStr)
+            let return_static_str = (self.builder_variant() == BuilderVariant::StaticStr
+                || self.builder_variant() == BuilderVariant::MixedStr)
                 && params.is_empty();
-            let builder_type = &self.builder_type;
+            let builder_type = self.builder_type();
             if return_static_str {
                 output.extend(quote!( -> &'static str ));
-            } else if self.builder_variant == BuilderVariant::MixedStr {
+            } else if self.builder_variant() == BuilderVariant::MixedStr {
                 output.extend(quote!( -> String ));
-            } else if self.builder_variant == BuilderVariant::Generic {
+            } else if self.builder_variant() == BuilderVariant::Generic {
                 output.extend(quote!( -> T::Output ));
             } else {
                 output.extend(quote!( -> <#builder_type as ::typed_i18n::Builder>::Output ));
             }
             if !generics.is_empty() {
-                let input_ident = &self.input_ident;
+                let input_ident = self.input_ident();
                 output.extend(quote!(where));
                 if generics.iter().any(|(t, _)| *t == ParamType::Typed) {
-                    if self.input_conversion == InputConversion::AsRef {
+                    if self.input_conversion() == InputConversion::AsRef {
                         output.extend(
                             quote!(#builder_type : ::typed_i18n::BuilderFromRef<#input_ident>,),
                         );
@@ -170,7 +169,7 @@ impl Builder {
                 for (t, g) in &generics {
                     match *t {
                         ParamType::Str => output.extend(quote!(#g : ::core::convert::AsRef<str>,)),
-                        ParamType::Typed => match self.input_conversion {
+                        ParamType::Typed => match self.input_conversion() {
                             InputConversion::Into => {
                                 output.extend(quote!(#g : ::core::convert::Into<#input_ident>,));
                             }
@@ -181,15 +180,17 @@ impl Builder {
                         },
                     }
                 }
-            } else if self.builder_variant == BuilderVariant::Generic {
+            } else if self.builder_variant() == BuilderVariant::Generic {
                 output.extend(quote!(where #builder_type : ::typed_i18n::Builder,));
+            } else {
+                // no generics, nothing to add
             }
             let body = languages.generate(
                 builder_type,
                 enum_ident,
                 return_static_str,
-                self.str_conversion,
-                self.input_conversion,
+                self.str_conversion(),
+                self.input_conversion(),
                 message_lines,
             );
             output.extend(quote!({#body}));
@@ -208,6 +209,10 @@ impl Languages {
         m: &IndexMap<Cow<'_, str>, MessageLine<'_>>,
     ) -> TokenStream {
         if m.len() == 1 {
+            #[expect(
+                clippy::expect_used,
+                reason = "Languages contains at least one language"
+            )]
             return self.iter().next().expect("no language!").generate(
                 builder_type,
                 return_static_str,
@@ -242,6 +247,10 @@ impl Language {
         input_conversion: InputConversion,
         m: &IndexMap<Cow<'_, str>, MessageLine<'_>>,
     ) -> TokenStream {
+        #[expect(
+            clippy::expect_used,
+            reason = "Each key has at least one language, fallback contains all languages"
+        )]
         let m = self
             .fallback
             .iter()
@@ -251,10 +260,10 @@ impl Language {
             .as_slice();
 
         if return_static_str {
-            return match m.first() {
-                None => quote!(""),
-                Some(Piece::Text(t)) => quote!(#t),
-                _ => panic!("invalid return_static_str"),
+            return if let [Piece::Text(t)] = m {
+                quote!(#t)
+            } else {
+                quote!("")
             };
         }
         if let &[Piece::Text(t)] = &m {
@@ -302,7 +311,6 @@ impl Language {
 }
 
 impl Global {
-    #[allow(clippy::missing_panics_doc)]
     fn generate(self, vis: &Visibility, enum_ident: &Ident, languages: &Languages) -> TokenStream {
         match self {
             Global::Atomic => {
@@ -331,11 +339,15 @@ impl Global {
                     inner_table.extend(quote! {Self::#language_ident,});
                 }
 
+                #[expect(
+                    clippy::expect_used,
+                    reason = "Languages are guaranteed to have a default"
+                )]
                 let default_language = languages
                     .iter()
                     .enumerate()
                     .find(|(_, l)| l.default)
-                    .unwrap()
+                    .expect("couldn't find a default language")
                     .0;
                 let default_language =
                     LitInt::new(&default_language.to_string(), Span::call_site());
