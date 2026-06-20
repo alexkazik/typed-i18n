@@ -1,7 +1,7 @@
 use examples::HtmlBuilder;
 use typed_i18n::TypedI18N;
-use yew::virtual_dom::{ApplyAttributeAs, Attributes, VNode, VTag};
 use yew::Html;
+use yew::virtual_dom::{ApplyAttributeAs, Attributes, VNode, VTag};
 
 #[derive(Copy, Clone, TypedI18N)]
 #[typed_i18n(filename = "demo.yaml", separator = "·")]
