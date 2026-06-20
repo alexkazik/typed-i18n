@@ -1,4 +1,4 @@
-use std::fmt::{Debug, Display, Formatter};
+use std::fmt::{self, Debug, Display, Formatter};
 use syn::spanned::Spanned;
 
 /// Simple Diagnostic trait for use in proc_macro and for testing.
@@ -55,7 +55,7 @@ impl Simulated {
 }
 
 impl Debug for Simulated {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_list().entries(self.errors.iter()).finish()
     }
 }

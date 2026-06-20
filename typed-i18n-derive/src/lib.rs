@@ -7,8 +7,8 @@
 
 use proc_macro::TokenStream;
 use proc_macro_error::{abort, proc_macro_error};
-use std::env;
 use std::path::PathBuf;
+use std::{env, fs};
 use syn::spanned::Spanned;
 use syn::{DeriveInput, parse_macro_input};
 use typed_i18n_support::attribute::Attributes;
@@ -36,7 +36,7 @@ pub fn typed_i18n(item: TokenStream) -> TokenStream {
         path
     };
 
-    let contents = std::fs::read_to_string(&file_path)
+    let contents = fs::read_to_string(&file_path)
         .unwrap_or_else(|e| abort!(span, format!("Error reading file {file_path:?}: {e}")));
 
     let languages = RawLanguages::parse(diagnostic, span, input.data);
