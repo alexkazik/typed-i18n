@@ -21,7 +21,7 @@ fn no_extension() {
             let _: Messages = Messages::parse(
                 diagnostic,
                 Common::span(),
-                &Parameters::run_new("_", "_"),
+                &Parameters::new("_", "_"),
                 &Common::languages_en_de(),
                 "",
             );
@@ -37,7 +37,7 @@ fn unknown_extension() {
             let _: Messages = Messages::parse(
                 diagnostic,
                 Common::span(),
-                &Parameters::run_new("_._", "_"),
+                &Parameters::new("_._", "_"),
                 &Common::languages_en_de(),
                 "",
             );

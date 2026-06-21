@@ -16,27 +16,24 @@ impl Common {
     pub fn languages_en_de() -> Languages {
         Simulated::run(
             |diagnostic| {
-                RawLanguages(vec![
-                    Language::run_new("en", &[]),
-                    Language::run_new("de", &[]),
-                ])
-                .into(diagnostic, Span::call_site())
+                RawLanguages(vec![Language::new("en", &[]), Language::new("de", &[])])
+                    .into(diagnostic, Span::call_site())
             },
             &[],
         )
     }
 
     pub fn parameters_lrc() -> Parameters {
-        Parameters::run_new("_.lrc", "_")
+        Parameters::new("_.lrc", "_")
     }
 
     #[cfg(feature = "json")]
     pub fn parameters_json() -> Parameters {
-        Parameters::run_new("_.json", "_")
+        Parameters::new("_.json", "_")
     }
 
     #[cfg(feature = "yaml")]
     pub fn parameters_yaml() -> Parameters {
-        Parameters::run_new("_.yaml", "_")
+        Parameters::new("_.yaml", "_")
     }
 }

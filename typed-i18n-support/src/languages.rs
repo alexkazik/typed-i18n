@@ -50,9 +50,17 @@ pub struct Language {
 }
 
 impl Language {
+    #[expect(
+        clippy::doc_markdown,
+        reason = "PascalCase is not an identifier but a name"
+    )]
     /// Simplified function to create a new language.
+    ///
+    /// * `name` and `fallback` is used
+    /// * `ident` is `name`, but converted to PascalCase
+    /// * `default` is false
     #[must_use]
-    pub fn run_new(name: &str, fallback: &[&str]) -> Language {
+    pub fn new(name: &str, fallback: &[&str]) -> Language {
         Language {
             ident: Ident::new(&name.to_case(Case::Pascal), Span::call_site()),
             name: name.to_owned(),
@@ -188,7 +196,7 @@ mod tests {
     #[test]
     fn raw_language_iter() {
         assert_eq!(
-            RawLanguages(vec![Language::run_new("en", &[])])
+            RawLanguages(vec![Language::new("en", &[])])
                 .iter()
                 .map(|l| l.name.as_str())
                 .collect::<Vec<_>>(),

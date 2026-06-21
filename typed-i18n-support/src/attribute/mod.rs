@@ -84,8 +84,14 @@ pub enum Global {
 }
 
 impl Parameters {
+    /// Simplified function to create new parameters.
+    ///
+    /// * `filename` and `separator` is used
+    /// * `global` is None
+    /// * `ignore_languages` is an empty vector
+    /// * `span` is `Span::call_site()`
     #[must_use]
-    pub fn run_new(filename: &str, separator: &str) -> Self {
+    pub fn new(filename: &str, separator: &str) -> Self {
         Self {
             filename: filename.to_owned(),
             global: None,

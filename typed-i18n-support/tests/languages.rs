@@ -25,11 +25,9 @@ fn no_languages() {
 fn duplicate_languages() {
     Simulated::run(
         |diagnostic| {
-            let _: Languages = RawLanguages(vec![
-                Language::run_new("en", &[]),
-                Language::run_new("en", &[]),
-            ])
-            .into(diagnostic, Common::span());
+            let _: Languages =
+                RawLanguages(vec![Language::new("en", &[]), Language::new("en", &[])])
+                    .into(diagnostic, Common::span());
         },
         &["Span: language defined twice"],
     );
@@ -39,8 +37,8 @@ fn duplicate_languages() {
 fn fallback_itself() {
     Simulated::run(
         |diagnostic| {
-            let _: Languages = RawLanguages(vec![Language::run_new("en", &["en"])])
-                .into(diagnostic, Common::span());
+            let _: Languages =
+                RawLanguages(vec![Language::new("en", &["en"])]).into(diagnostic, Common::span());
         },
         &["Span: fallback of itself"],
     );
@@ -50,7 +48,7 @@ fn fallback_itself() {
 fn unknown_fallback() {
     Simulated::run(
         |diagnostic| {
-            let _: Languages = RawLanguages(vec![Language::run_new("en", &["alien"])])
+            let _: Languages = RawLanguages(vec![Language::new("en", &["alien"])])
                 .into(diagnostic, Common::span());
         },
         &["Span: unknown fallback: alien"],

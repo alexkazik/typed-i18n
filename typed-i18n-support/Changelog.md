@@ -7,6 +7,7 @@
 * Breaking: Change should_abort_if_dirty to checkpoint and how it works
 * Breaking: Change Simulated into runner syntax
 * Breaking: Change ProcMacroError into runner syntax
+* Breaking: Rename new functions, improve documentation
 
 ## 1.0.0 -- 2026-05-25
 
