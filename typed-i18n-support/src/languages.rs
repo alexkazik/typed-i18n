@@ -141,7 +141,7 @@ impl RawLanguages {
         }
         let defaults = languages.iter().filter(|l| l.default).count();
         if defaults == 0 {
-            if let Some(l) = languages.iter_mut().next() {
+            if let Some(l) = languages.first_mut() {
                 l.default = true;
             }
         } else if defaults > 1 {
